@@ -128,6 +128,11 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .stagef .shot{width:min(100%,calc((100vh - 290px) * 1.79));min-width:300px}
 .stagef.two .shot{width:calc(50% - 4px);min-width:280px}
 .stagef svg{touch-action:manipulation}
+#fPop{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) rotate(-2deg);width:min(720px,90vw);padding:18px 22px;border-radius:16px;background:var(--paper);color:var(--pink);border:8px solid var(--c,#cf3a2e);box-shadow:0 20px 60px #000c;text-align:center;pointer-events:none;z-index:30;display:none}
+#fPop.on{display:block;animation:popin .3s ease-out}
+#fPop b{display:block;font-size:clamp(24px,3.4vw,40px);line-height:1.25}
+#fPop span{display:block;font-size:clamp(18px,2.4vw,28px);margin-top:8px}
+@keyframes popin{from{transform:translate(-50%,-50%) scale(1.35) rotate(-8deg);opacity:0}}
 .pulse{animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -202,6 +207,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 </section>
 
 <section class="view wide" id="v-final">
+  <div id="fPop" aria-live="polite"></div>
   <div class="brand"><b>資源教室人力</b><span>· 全公司大夜班（終極挑戰）</span></div>
   <div class="scores" id="fScores"></div>
   <div class="fhead"><strong id="fTitle"></strong><span id="fTime"></span></div>
@@ -319,10 +325,9 @@ const ROUNDS=[
   [150,390,40,75,"左邊貨架的飲料變了","有人偷喝，或是飲料自己換了姿勢。"]]},
  {img:"normal",title:"第三班：好像……很安靜",list:[]},
  {img:"round3",title:"第四班：凌晨 3:33",list:[
-  [955,362,55,55,"冰庫門上的手","它只是想跟你打招呼。"],
-  [1182,350,75,55,"紙箱裡伸出的貓腳","本公司沒有聘請貓。牠的薪水誰在付？"],
-  [596,580,80,90,"變成藍色的手推車","它昨天還是紅色的。大概是上大夜班累到臉色發青。"],
-  [440,670,95,100,"地上的腳印","有人剛走過。倉庫裡應該只有你們。"]]}
+  [985,397,55,35,"冰庫裡伸出來的手","你看告示牌：「進出隨手開門」。它只是很守規矩，順便跟你揮個手。",[[1086,325,20,70]]],
+  [265,682,28,35,"偷伸出來的貓腳","本公司沒有聘請貓。牠的薪水誰在付？"],
+  [435,635,60,110,"地上的腳印","有人剛走過，而且沒有穿鞋。倉庫守則第一條：請穿鞋。"]]}
 ];
 const SHOT=n=>`web/${n}.jpg`;
 const W={r:-1,found:new Set(),peek:false,zoom:false,pts:null,down:null,timer:0};
@@ -330,7 +335,7 @@ const svg=$("#draw");
 const ring=(a,cls="")=>`<ellipse class="${cls}" cx="${a[0]}" cy="${a[1]}" rx="${a[2]+8}" ry="${a[3]+8}" fill="none" stroke="#ff3b2f" stroke-width="6"/>`;
 const say=h=>{$("#whMsg").innerHTML=h};
 function stopWh(){clearInterval(W.timer)}
-function marks(){const R=ROUNDS[W.r];svg.innerHTML=R&&!W.peek?[...W.found].map(i=>ring(R.list[i])).join(""):""}
+function marks(){const R=ROUNDS[W.r];svg.innerHTML=R&&!W.peek?[...W.found].map(i=>[R.list[i],...(R.list[i][6]||[])].map(a=>ring(a)).join("")).join(""):""}
 function show(n){$("#shot").src=SHOT(n);marks()}
 function bar(h){$("#whBar").innerHTML=h}
 const btn=(id,t,ghost=true)=>`<button class="btn${ghost?" ghost":""}" data-a="${id}">${t}</button>`;
@@ -352,7 +357,8 @@ function endRound(){const last=W.r===ROUNDS.length-1;
 function judge(x,y,rx,ry){const R=ROUNDS[W.r];if(!R||W.peek||W.found.size===R.list.length&&R.list.length)return;
   if(!$("#whBar [data-a=clear]"))return;
   if(rx>260||ry>220){say("圈得太大了，請圈小一點，指出到底是哪個東西。");return}
-  const i=R.list.findIndex((a,i)=>!W.found.has(i)&&Math.abs(a[0]-x)<=Math.max(rx,a[2])&&Math.abs(a[1]-y)<=Math.max(ry,a[3]));
+  const on=a=>Math.abs(a[0]-x)<=Math.max(rx,a[2])&&Math.abs(a[1]-y)<=Math.max(ry,a[3]);
+  const i=R.list.findIndex((a,i)=>!W.found.has(i)&&(on(a)||(a[6]||[]).some(on)));
   if(i<0){say("這裡看起來很正常。<span class='hand'>應該吧。</span>");return}
   W.found.add(i);marks();tools();say(`<b>異常登記：${R.list[i][4]}</b><br>${R.list[i][5]}`);
   if(W.found.size===R.list.length)endRound()}
@@ -396,6 +402,18 @@ const FINAL=[
   [578,85,135,55,"抽風扇變成吊扇",[[408,155,32,32]]],
   [840,715,190,35,"地板的警示線被擦掉一段"]]}
 ];
+/* 與 FINAL 的答案順序一一對應 */
+const QUIP=[
+ ["社長：「買一送一，但薪水不會。」","籃子表示：今天想換個角度看世界。","梯子：我只是想站在路中間被看見。","逃生小人比大家早一步下班了。"],
+ ["滅火器到職第一天，還在找自己的位置。","椅子們開完會了，自己收得很整齊。","綠燈行、紅燈停。所以現在不能下班？","白板：我沒有歪，是你們公司歪了。"],
+ ["為了省電費，社長親自關掉的。","一號貓員工：上班時間睡紙箱，被抓到了。","二號貓員工：我只是路過貨架。","三號貓員工：躲這麼好還是被找到！","抽風扇升職成吊扇了，恭喜。","地上的線被擦掉了，從此沒有界線。"]
+];
+const MISS=["那個東西表示：我很正常，不要點我。","監視器看了很久……真的沒事。","這箱貨很委屈，它今天什麼都沒做。","差一點！也可能差很多。","社長路過：「很有想像力，但不是。」"];
+const LATE=["時間到！異常說：嘿嘿，沒抓到。","思考太久，已經超過打卡時間。","時間到，這一班先交給下一間分店。"];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let popT=0;
+function pop(title,text,color){const el=$("#fPop");el.style.setProperty("--c",color);el.innerHTML=`<b>${esc(title)}</b><span>${esc(text)}</span>`;el.classList.remove("on");void el.offsetWidth;el.classList.add("on");clearTimeout(popT);popT=setTimeout(()=>el.classList.remove("on"),3500)}
+const hidePop=()=>{clearTimeout(popT);$("#fPop").classList.remove("on")};
 const COL=["#ffd23f","#5ec8ff","#ff8ac2","#9be564"];
 const FKEY="sxdg-final-v2",SEC=20;
 const fnew=()=>({r:0,turn:0,score:[0,0,0,0],hits:[],phase:"ready",hist:[]});
@@ -405,7 +423,8 @@ const fsave=()=>{try{localStorage.setItem(FKEY,JSON.stringify(F))}catch(e){}};
 const tn=i=>TEAMS[i+1].name;
 const fsay=t=>{$("#whMsgF").textContent=t};
 function stopFinal(){clearInterval(FT.id);FT.id=0}
-function tick(){stopFinal();FT.left=SEC;$("#fTime").textContent=FT.left+" 秒";FT.id=setInterval(()=>{FT.left--;$("#fTime").textContent=FT.left+" 秒";if(FT.left<=0){snap();fsay(`${tn(F.turn)} 時間到，換下一組。`);nextTurn()}},1000)}
+addEventListener("hashchange",()=>$("#fPop").classList.remove("on"));
+function tick(){stopFinal();FT.left=SEC;$("#fTime").textContent=FT.left+" 秒";FT.id=setInterval(()=>{FT.left--;$("#fTime").textContent=FT.left+" 秒";if(FT.left<=0){snap();pop(`${tn(F.turn)} 超時`,pick(LATE),COL[F.turn]);fsay(`${tn(F.turn)} 時間到，換下一組。`);nextTurn()}},1000)}
 function snap(){const{hist,...s}=F;F.hist.push(JSON.stringify(s));if(F.hist.length>60)F.hist.shift()}
 function nextTurn(){F.turn=(F.turn+1)%4;fsave();renderFinal();tick()}
 function renderFinal(){const R=FINAL[F.r],playing=F.phase==="play",top=Math.max(...F.score);
@@ -423,12 +442,14 @@ $("#fDraw").addEventListener("click",e=>{if(F.phase!=="play")return;const b=$("#
   const on=a=>Math.abs(a[0]-x)<=a[2]+15&&Math.abs(a[1]-y)<=a[3]+15;
   const i=R.list.findIndex((a,i)=>!F.hits.some(h=>h[0]===i)&&(on(a)||(a[5]||[]).some(on)));
   snap();
-  if(i<0){fsay(`${tn(F.turn)} 點到正常的東西，換下一組。`);nextTurn();return}
+  if(i<0){pop("這個很正常",pick(MISS),"#8a8f8c");fsay(`${tn(F.turn)} 點到正常的東西，換下一組。`);nextTurn();return}
+  pop(`${tn(F.turn)} +1　${R.list[i][4]}`,QUIP[F.r][i],COL[F.turn]);
   F.hits.push([i,F.turn]);F.score[F.turn]++;fsay(`${tn(F.turn)} 得分！${R.list[i][4]}`);
   if(F.hits.length===R.list.length){F.phase="done";stopFinal();fsave();renderFinal()}else nextTurn()});
 $("#fBar").addEventListener("click",e=>{const a=e.target.closest("[data-f]")?.dataset.f;if(!a)return;
   if(a==="two"){FT.two=!FT.two;renderFinal();return}
   if(a==="reset"){ask(`<h2 style="margin-top:0">重新開始搶分？</h2><p class="dim">四組分數會歸零。</p>`,"歸零重來","取消",()=>{stopFinal();F=fnew();fsave();fsay("");renderFinal()});return}
+  hidePop();
   if(a==="undo"){stopFinal();const hist=F.hist,s=JSON.parse(hist.pop());F={...s,hist};fsave();renderFinal();fsay("已復原。");if(F.phase==="play")tick();return}
   if(a==="skip"){snap();fsay(`${tn(F.turn)} 這次跳過。`);nextTurn();return}
   snap();
