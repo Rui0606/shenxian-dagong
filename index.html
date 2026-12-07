@@ -100,40 +100,23 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 #leave h1{color:#2a2620}
 #leave .btn{background:#2a2620;border-color:#2a2620;color:#f3efe2}
 /* 倉庫 */
-#v-wh{max-width:none;padding:0}
-#stage{position:fixed;inset:0;overflow:hidden;background:#050806;touch-action:none;user-select:none;-webkit-user-select:none}
-#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(2.4) brightness(.62) contrast(1.25)}
-#fake{position:absolute;inset:-50%;background:
-  repeating-linear-gradient(90deg,transparent 0 228px,#2c3a2f 228px 240px),
-  repeating-linear-gradient(0deg,transparent 0 150px,#3a4a3c 150px 160px,#1a241d 160px 168px),
-  linear-gradient(#0f1a14,#16251c 60%,#0c140f)}
-#world{position:absolute;inset:0}
-.it{position:absolute;left:0;top:0;will-change:transform;cursor:pointer;filter:drop-shadow(0 10px 8px #0009)}
-.it svg{display:block}
-.it.found::after{content:"";position:absolute;inset:-14px;border:4px solid var(--red);border-radius:50%;transform:rotate(-6deg)}
-.it.nope{animation:nope .3s}
-@keyframes nope{25%{margin-left:-6px}75%{margin-left:6px}}
-.hud{position:absolute;inset:0;pointer-events:none;font-family:var(--mono);color:#d8ffe9;text-shadow:0 0 6px #000}
-.hud .tl,.hud .tr,.hud .bl,.hud .br{position:absolute;font-size:13px}
-.hud .tl{left:14px;top:calc(env(safe-area-inset-top) + 12px)}.hud .tr{right:14px;top:calc(env(safe-area-inset-top) + 12px);text-align:right}
-.hud .bl{left:14px;bottom:calc(env(safe-area-inset-bottom) + 76px)}
+#v-wh{max-width:1100px;padding-left:10px;padding-right:10px}
+.whhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:13px;color:var(--mint);margin-bottom:6px}
 .rec{color:#ff6b5e}
-.scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0000 0 3px,#0003 3px 4px),radial-gradient(ellipse at center,#0000 55%,#000a 100%)}
-.reticle{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border:1px solid #d8ffe988;border-radius:50%}
-.whbar{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;padding:0 14px;align-items:center;padding-right:120px}
-.whbar .btn{min-height:44px;padding:0 14px;font-size:14px}
-.count{font-weight:900;color:#fff;background:#000a;border-radius:10px;padding:8px 12px;font-size:15px;white-space:nowrap}
-.toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);width:min(340px,86vw);background:var(--paper);color:var(--pink);border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px #000a;opacity:0;transition:opacity .25s;pointer-events:none;font-size:15px}
-.toast.on{opacity:1}
-.toast .hand{font-size:20px}
-.arrow{position:absolute;top:50%;font-size:40px;color:var(--red);opacity:0;transition:opacity .3s;text-shadow:0 0 8px #000}
-.arrow.on{opacity:1}
-#whIntro,#whDone{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:#0d1613ee}
-#whDone{display:none}
-.blink{animation:blink 5s infinite;transform-origin:center 40px}
-@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-.walk{animation:walk 3s ease-in-out infinite alternate}
-@keyframes walk{to{transform:translateX(10px)}}
+#whTitle{font-size:20px;margin:0 0 8px}
+.scroller{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#000}
+.shot{position:relative;width:100%;aspect-ratio:1376/768;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.shot img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.shot svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.scroller.zoom{max-height:68vh}
+.scroller.zoom .shot{width:max(250%,900px)}
+.scroller.zoom svg{touch-action:auto}
+.whbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.whbar .btn{min-height:44px;padding:0 14px;font-size:15px}
+.count{font-weight:900;margin-right:auto;font-size:18px}
+#whMsg{min-height:80px;margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--paper);color:var(--pink)}
+.pulse{animation:pulse 1s ease-in-out 3}
+@keyframes pulse{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -197,33 +180,11 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 
 <!-- 倉庫 -->
 <section class="view" id="v-wh">
-  <div id="stage">
-    <video id="cam" playsinline muted autoplay hidden></video>
-    <div id="fake"></div>
-    <div id="world"></div>
-    <div class="hud"><div class="scan"></div><div class="reticle"></div>
-      <div class="tl"><span class="rec">● REC</span>　CAM-04</div>
-      <div class="tr">倉庫 B1<br><span id="tc">03:33:00</span></div>
-      <div class="bl" id="mode"></div>
-    </div>
-    <div class="arrow" id="arL" style="left:10px">◀</div><div class="arrow" id="arR" style="right:10px">▶</div>
-    <div class="toast" id="toast"></div>
-    <div class="whbar"><span class="count" id="cnt">異常 0 / 5</span><button class="btn ghost" id="hint">提示</button><a class="btn ghost" href="#home">離開</a></div>
-    <div id="whIntro"><div class="card">
-      <h1>倉庫夜間盤點</h1>
-      <p>守則說倉庫裡的禮物不會自己移動。</p>
-      <p class="hand">牠們會。</p>
-      <p>拿起手機慢慢轉一圈，在倉庫裡找出 <b>5 個怪東西</b>，點一下就能登記。找到全部就平安下班。</p>
-      <p class="dim" style="font-size:14px">會請你允許使用鏡頭和動作感應。不允許也沒關係，可以改用手指拖曳畫面。</p>
-      <button class="btn block" id="whStart">開始盤點</button>
-      <div class="row"><a class="btn ghost" href="#home">先不要</a></div>
-    </div></div>
-    <div id="whDone"><div class="card" style="text-align:center">
-      <div class="bigstamp">倉庫盤點<br>平安下班</div>
-      <p>5 個異常全部登記完成。<br>倉庫的工作已經自動蓋章。</p>
-      <a class="btn block" href="#payslip">看薪資單</a>
-    </div></div>
-  </div>
+  <div class="whhead"><span><span class="rec">● REC</span>　倉庫 CAM-04</span><span id="whClock"></span></div>
+  <h2 id="whTitle"></h2>
+  <div class="scroller" id="scroller"><div class="shot"><img id="shot" alt="倉庫監視器畫面"><svg id="draw" viewBox="0 0 1376 768" aria-label="在畫面上圈出異常"></svg></div></div>
+  <div class="whbar" id="whBar"></div>
+  <div id="whMsg" aria-live="polite"></div>
 </section>
 
 <div class="modal" id="modal"><div class="card" id="mcard"></div></div>
@@ -320,59 +281,72 @@ $("#leaveBtn").onclick=()=>{S.leaves++;save();$("#leave").classList.add("on");$(
 $("#back").onclick=()=>$("#leave").classList.remove("on");
 
 /* ===== 倉庫 ===== */
-const box=(extra="",fill="#b5854c")=>`<svg viewBox="0 0 120 110" width="120"><path d="M14 30 60 14 106 30 60 46Z" fill="#d3a669"/><path d="M14 30 60 46V104L14 88Z" fill="${fill}"/><path d="M106 30 60 46V104L106 88Z" fill="#8a6133"/><path d="M37 22 83 38" stroke="#e6c48e" stroke-width="7"/>${extra}</svg>`;
-const gift=(c,r,extra="",flip="")=>`<svg viewBox="0 0 110 120" width="96"><g ${flip}>${extra}<rect x="12" y="44" width="86" height="64" rx="4" fill="${c}"/><rect x="6" y="34" width="98" height="18" rx="4" fill="${c}" stroke="#0003"/><rect x="48" y="34" width="14" height="74" fill="${r}"/><path d="M55 34c-14-22-34-14-24 0zM55 34c14-22 34-14 24 0z" fill="${r}"/></g></svg>`;
-const clock=(h,m)=>{const ha=(h%12+m/60)*30,ma=m*6;return`<svg viewBox="0 0 100 100" width="88"><circle cx="50" cy="50" r="44" fill="#f2eedf" stroke="#3b3a35" stroke-width="7"/>${[...Array(12)].map((_,i)=>`<line x1="50" y1="12" x2="50" y2="19" stroke="#3b3a35" stroke-width="3" transform="rotate(${i*30} 50 50)"/>`).join("")}<line x1="50" y1="50" x2="50" y2="28" stroke="#222" stroke-width="5" stroke-linecap="round" transform="rotate(${ha} 50 50)"/><line x1="50" y1="50" x2="50" y2="18" stroke="#222" stroke-width="3" stroke-linecap="round" transform="rotate(${ma} 50 50)"/><circle cx="50" cy="50" r="4" fill="#c33"/></svg>`};
-const hat=`<svg viewBox="0 0 100 100" width="84"><path d="M18 78C30 40 52 14 82 22 70 34 68 56 74 78Z" fill="#c8312b"/><rect x="10" y="74" width="72" height="16" rx="8" fill="#f4f1ea"/><circle cx="84" cy="22" r="9" fill="#f4f1ea"/></svg>`;
-const paper=n=>`<svg viewBox="0 0 90 110" width="80"><rect x="6" y="4" width="78" height="102" rx="3" fill="#efe9d8" transform="rotate(-4 45 55)"/>${[24,34,44].map(y=>`<line x1="16" y1="${y}" x2="72" y2="${y-3}" stroke="#bdb39a" stroke-width="3"/>`).join("")}${[...Array(n)].map((_,i)=>`<circle cx="${22+(i%3)*22}" cy="${66+Math.floor(i/3)*22}" r="9" fill="none" stroke="#c33" stroke-width="3"/>`).join("")}</svg>`;
-const eyes=`<g class="blink"><ellipse cx="46" cy="66" rx="8" ry="10" fill="#fff"/><ellipse cx="80" cy="60" rx="8" ry="10" fill="#fff"/><circle cx="48" cy="68" r="4" fill="#111"/><circle cx="82" cy="62" r="4" fill="#111"/></g>`;
-const legs=`<g class="walk"><path d="M34 106v12h-8M76 106v12h8" stroke="#3b2a20" stroke-width="5" fill="none" stroke-linecap="round"/></g>`;
-
-function items(){const nm=esc(S.me?.name||"你");return[
- {yaw:40,p:-10,odd:1,svg:gift("#3f7d5a","#e8c04a",legs),label:"長了腳的禮物盒",msg:"守則說禮物不會自己移動。牠會，而且走得還滿穩的。"},
- {yaw:128,p:18,odd:1,svg:clock(3,33),label:"停在 3:33 的時鐘",msg:"倉庫的時間永遠是 3:33。這不是故障，是公司政策。"},
- {yaw:205,p:-12,odd:1,svg:box(`<text x="38" y="80" font-family="Long Cang,cursive" font-size="20" fill="#b3241c" transform="skewY(18)">${nm}</text>`),label:"寫著你名字的紙箱",msg:"你沒有寄東西來倉庫吧？（先不要打開。）"},
- {yaw:282,p:2,odd:1,svg:box(eyes),label:"會眨眼的紙箱",msg:"它只是想看看新來的盤點員長什麼樣子。"},
- {yaw:332,p:20,odd:1,svg:paper(5),label:"蓋了五個章的薪資單",msg:"今天只有四份工作。第五個章是誰蓋的？請通知社長。"},
- {yaw:8,p:-16,svg:box()},{yaw:72,p:-8,svg:gift("#b8352d","#f2e6c8")},{yaw:96,p:22,svg:clock(10,10)},
- {yaw:160,p:-4,svg:box("","#a77a43")},{yaw:178,p:14,svg:hat},{yaw:240,p:-14,svg:gift("#2f5f8a","#f2e6c8")},
- {yaw:256,p:18,svg:paper(4)},{yaw:306,p:-18,svg:box()},{yaw:355,p:-4,svg:gift("#7a4a8c","#e8c04a")},{yaw:112,p:-20,svg:box("","#9c7140")}]}
-
-const W={h:0,p:0,th:0,tp:0,list:[],found:0,stream:null,raf:0,motion:false,drag:null,moved:false,t0:0,toastT:0,arT:0};
-const wrap=d=>((d%360)+540)%360-180;
-const ppd=()=>Math.max(innerWidth,innerHeight)/62;
-function buildWorld(){W.list=items();W.found=0;$("#world").innerHTML=W.list.map((it,i)=>`<div class="it" data-i="${i}">${it.svg}</div>`).join("");W.els=[...document.querySelectorAll("#world .it")];count()}
-function count(){$("#cnt").textContent=`異常 ${W.found} / 5`}
-function frame(){const k=.18;W.h=(W.h+wrap(W.th-W.h)*k+360)%360;W.p+=(W.tp-W.p)*k;const q=ppd(),cx=innerWidth/2,cy=innerHeight/2;
-  W.list.forEach((it,i)=>{const dx=wrap(it.yaw-W.h),el=W.els[i];if(Math.abs(dx)>55){el.style.display="none";return}el.style.display="";
-    el.style.transform=`translate(${cx+dx*q}px,${cy-(it.p-W.p)*q}px) translate(-50%,-50%)`});
-  $("#fake").style.backgroundPosition=`${-W.h*q}px ${W.p*q}px`;
-  const s=Math.floor((Date.now()-W.t0)/1000);$("#tc").textContent=`03:${String(33+Math.floor(s/60)%27).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
-  W.raf=requestAnimationFrame(frame)}
-function onOri(e){if(e.alpha==null&&e.webkitCompassHeading==null)return;W.motion=true;
-  W.th=e.webkitCompassHeading!=null?e.webkitCompassHeading:360-e.alpha;W.tp=Math.max(-40,Math.min(40,(e.beta??90)-90))}
-async function startWh(){$("#whIntro").style.display="none";W.t0=Date.now();
-  try{if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function")await DeviceOrientationEvent.requestPermission()}catch(e){}
-  addEventListener("deviceorientation",onOri);
-  try{W.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"},audio:false});const v=$("#cam");v.srcObject=W.stream;v.hidden=false;$("#fake").style.display="none"}catch(e){$("#cam").hidden=true;$("#fake").style.display=""}
-  setTimeout(()=>{$("#mode").textContent=(W.stream?"鏡頭":"模擬倉庫")+"・"+(W.motion?"轉動手機環顧":"拖曳畫面環顧")},1200)}
-function stopWh(){cancelAnimationFrame(W.raf);W.raf=0;removeEventListener("deviceorientation",onOri);if(W.stream){W.stream.getTracks().forEach(t=>t.stop());W.stream=null}$("#cam").hidden=true}
-function enterWh(){stopWh();buildWorld();W.h=W.th=0;W.p=W.tp=0;W.motion=false;$("#whIntro").style.display="";$("#whDone").style.display="none";$("#mode").textContent="";$("#fake").style.display="";W.t0=Date.now();frame()}
-function toast(html){const t=$("#toast");t.innerHTML=html;t.classList.add("on");clearTimeout(W.toastT);W.toastT=setTimeout(()=>t.classList.remove("on"),3200)}
-$("#whStart").onclick=startWh;
-const stage=$("#stage");
-stage.addEventListener("pointerdown",e=>{if(e.target.closest(".whbar,.card"))return;W.drag={x:e.clientX,y:e.clientY};W.moved=false});
-stage.addEventListener("pointermove",e=>{if(!W.drag)return;const dx=e.clientX-W.drag.x,dy=e.clientY-W.drag.y;if(Math.abs(dx)+Math.abs(dy)>12)W.moved=true;
-  if(!W.motion&&W.moved){const q=ppd();W.th=(W.th-dx/q+360)%360;W.tp=Math.max(-35,Math.min(35,W.tp+dy/q));W.drag={x:e.clientX,y:e.clientY}}});
-addEventListener("pointerup",()=>{W.drag=null});
-$("#world").addEventListener("click",e=>{if(W.moved)return;const el=e.target.closest(".it");if(!el)return;const it=W.list[el.dataset.i];
-  if(!it.odd){el.classList.remove("nope");void el.offsetWidth;el.classList.add("nope");toast("這個看起來很正常。<br><span class='hand'>應該吧。</span>");return}
-  if(it.found)return;it.found=true;el.classList.add("found");W.found++;count();toast(`<b>異常 ${W.found}：${it.label}</b><br>${it.msg}`);
-  if(W.found===5){stamp("C");setTimeout(()=>{$("#whDone").style.display="grid"},1800)}});
-$("#hint").onclick=()=>{const left=W.list.filter(i=>i.odd&&!i.found);if(!left.length)return;const t=left.sort((a,b)=>Math.abs(wrap(a.yaw-W.h))-Math.abs(wrap(b.yaw-W.h)))[0];
-  const d=wrap(t.yaw-W.h),v=t.p-W.p;const dir=Math.abs(d)<15?"就在前面附近":`${d>0?"往右":"往左"}轉大約 ${Math.round(Math.abs(d)/10)*10} 度`;
-  toast(`最近的異常：${dir}${Math.abs(v)>10?(v>0?"，抬頭看看":"，低頭看看"):""}。`);
-  const a=d>0?$("#arR"):$("#arL");if(Math.abs(d)>=15){a.classList.add("on");clearTimeout(W.arT);W.arT=setTimeout(()=>a.classList.remove("on"),2500)}};
+/* 座標以 1376×768 為基準：[中心x, 中心y, 半徑x, 半徑y, 名稱, 台詞] */
+const ROUNDS=[
+ {img:"round1",title:"第一班：好像多了什麼",list:[
+  [220,92,50,40,"戴聖誕帽的紙箱","它覺得自己也是派對的一份子。"],
+  [599,421,42,36,"手推車上的西瓜","本店倉庫不進西瓜。請不要問是誰放的。"],
+  [1230,385,75,95,"坐在貨架上的熊","它正在休息。請假不扣薪。"]]},
+ {img:"round2",title:"第二班：細節怪怪的",list:[
+  [422,321,36,18,"「社長專用」的門","上一班明明還是員工專用。社長你做了什麼？"],
+  [478,455,45,115,"自己出現的拖把","沒有人承認拖過地。"],
+  [150,390,40,75,"左邊貨架的飲料變了","有人偷喝，或是飲料自己換了姿勢。"]]},
+ {img:"normal",title:"第三班：好像……很安靜",list:[]},
+ {img:"round3",title:"第四班：凌晨 3:33",list:[
+  [955,362,55,55,"冰庫門上的手","它只是想跟你打招呼。"],
+  [1182,350,75,55,"紙箱裡伸出的貓腳","本公司沒有聘請貓。牠的薪水誰在付？"],
+  [596,580,80,90,"變成藍色的手推車","它昨天還是紅色的。大概是上大夜班累到臉色發青。"],
+  [440,670,95,100,"地上的腳印","有人剛走過。倉庫裡應該只有你們。"]]}
+];
+const SHOT=n=>`web/${n}.jpg`;
+const W={r:-1,found:new Set(),peek:false,zoom:false,pts:null,down:null,timer:0};
+const svg=$("#draw");
+const ring=(a,cls="")=>`<ellipse class="${cls}" cx="${a[0]}" cy="${a[1]}" rx="${a[2]+8}" ry="${a[3]+8}" fill="none" stroke="#ff3b2f" stroke-width="6"/>`;
+const say=h=>{$("#whMsg").innerHTML=h};
+function stopWh(){clearInterval(W.timer)}
+function marks(){const R=ROUNDS[W.r];svg.innerHTML=R&&!W.peek?[...W.found].map(i=>ring(R.list[i])).join(""):""}
+function show(n){$("#shot").src=SHOT(n);marks()}
+function bar(h){$("#whBar").innerHTML=h}
+const btn=(id,t,ghost=true)=>`<button class="btn${ghost?" ghost":""}" data-a="${id}">${t}</button>`;
+function tools(){const R=ROUNDS[W.r];bar(`<span class="count">圈到 ${W.found.size} 個</span>${btn("peek",W.peek?"回到監視器":"看正常版")}${btn("zoom",W.zoom?"縮小（可畫圈）":"放大")}${btn("hint","提示")}${btn("clear","本班無異常",false)}`)}
+function setZoom(z){W.zoom=z;$("#scroller").classList.toggle("zoom",z)}
+function enterWh(){stopWh();W.r=-1;W.found=new Set();W.peek=false;setZoom(false);
+  ["normal",...ROUNDS.map(r=>r.img)].forEach(n=>{new Image().src=SHOT(n)});
+  $("#whTitle").textContent="倉庫夜間盤點";$("#whClock").textContent="22:00";show("normal");
+  say("這是<b>下班前正常的倉庫</b>，請全組記住它。<br>之後每一班，用手指把怪的地方<b>圈起來</b>。沒有怪的地方，就按「本班無異常」。");
+  bar(btn("start","我們記好了",false)+btn("zoom","放大")+`<a class="btn ghost" href="#home">先不要</a>`)}
+function startRound(r){W.r=r;W.found=new Set();W.peek=false;setZoom(false);const R=ROUNDS[r];
+  $("#whTitle").textContent=R.title;$("#whClock").textContent=["00:12","01:47","02:58","03:33"][r];show(R.img);tools();
+  say(`第 ${r+1} 班 / 共 ${ROUNDS.length} 班。圈錯不扣薪。`)}
+function endRound(){const last=W.r===ROUNDS.length-1;
+  if(last)stamp("C");
+  bar(`<span class="count">本班完成</span>`+(last?`<a class="btn" href="#payslip">看薪資單</a>${btn("again","再玩一次")}`:btn("next","下一班",false)));
+  if(last)$("#whMsg").insertAdjacentHTML("beforeend","<br><b>倉庫盤點平安下班，已自動蓋章。</b>")}
+function judge(x,y,rx,ry){const R=ROUNDS[W.r];if(!R||W.peek||W.found.size===R.list.length&&R.list.length)return;
+  if(!$("#whBar [data-a=clear]"))return;
+  if(rx>260||ry>220){say("圈得太大了，請圈小一點，指出到底是哪個東西。");return}
+  const i=R.list.findIndex((a,i)=>!W.found.has(i)&&Math.abs(a[0]-x)<=Math.max(rx,a[2])&&Math.abs(a[1]-y)<=Math.max(ry,a[3]));
+  if(i<0){say("這裡看起來很正常。<span class='hand'>應該吧。</span>");return}
+  W.found.add(i);marks();tools();say(`<b>異常登記：${R.list[i][4]}</b><br>${R.list[i][5]}`);
+  if(W.found.size===R.list.length)endRound()}
+const pos=e=>{const b=svg.getBoundingClientRect();return[(e.clientX-b.left)/b.width*1376,(e.clientY-b.top)/b.height*768]};
+svg.addEventListener("pointerdown",e=>{W.down=[e.clientX,e.clientY];if(W.zoom)return;svg.setPointerCapture(e.pointerId);W.pts=[pos(e)]});
+svg.addEventListener("pointermove",e=>{if(!W.pts)return;W.pts.push(pos(e));let l=svg.querySelector("polyline");
+  if(!l){l=document.createElementNS("http://www.w3.org/2000/svg","polyline");l.setAttribute("fill","none");l.setAttribute("stroke","#ffd23f");l.setAttribute("stroke-width","6");l.setAttribute("stroke-linecap","round");svg.append(l)}
+  l.setAttribute("points",W.pts.join(" "))});
+svg.addEventListener("pointercancel",()=>{W.pts=W.down=null;marks()});
+svg.addEventListener("pointerup",e=>{if(!W.down)return;const moved=Math.hypot(e.clientX-W.down[0],e.clientY-W.down[1]);const pts=W.pts||(moved<12?[pos(e)]:null);W.pts=W.down=null;marks();if(!pts)return;
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x1=Math.min(...xs),x2=Math.max(...xs),y1=Math.min(...ys),y2=Math.max(...ys);
+  judge((x1+x2)/2,(y1+y2)/2,Math.max(24,(x2-x1)/2),Math.max(24,(y2-y1)/2))});
+$("#whBar").addEventListener("click",e=>{const a=e.target.closest("[data-a]")?.dataset.a;if(!a)return;const R=ROUNDS[W.r];
+  if(a==="start")startRound(0);
+  if(a==="next")startRound(W.r+1);
+  if(a==="again")enterWh();
+  if(a==="zoom"){setZoom(!W.zoom);if(R)tools();else e.target.textContent=W.zoom?"縮小":"放大";if(W.zoom)say("放大中：滑動可以移動畫面，<b>點一下</b>怪的地方就能登記。")}
+  if(a==="peek"){W.peek=!W.peek;show(W.peek?"normal":R.img);tools()}
+  if(a==="hint"){if(!R.list.length){say("前輩留言：「不是每一班都有事。」");return}
+    const t=R.list.find((_,i)=>!W.found.has(i));if(W.peek){W.peek=false;show(R.img);tools()}marks();svg.insertAdjacentHTML("beforeend",ring([t[0],t[1],t[2]*2,t[3]*2],"pulse"));setTimeout(marks,3100);say("監視器在閃的附近，再看仔細一點。")}
+  if(a==="clear"){if(R.list.length){say(`這一班還有 ${R.list.length-W.found.size} 個地方怪怪的，再找找。`);return}say("<b>判斷正確：本班無異常。</b><br>能忍住不亂圈，是資深店員的素質。");endRound()}});
 
 /* 路由 */
 const views={checkin:"v-checkin",reveal:"v-reveal",home:"v-home",payslip:"v-payslip",board:"v-board",warehouse:"v-wh"};
@@ -380,7 +354,7 @@ function route(){let v=location.hash.slice(1)||"home";if(!views[v])v="home";if(!
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id===views[v]));
   if(v!=="warehouse")stopWh();close();scrollTo(0,0);
   if(v==="checkin")renderRoster();if(v==="reveal")runReveal();if(v==="home")renderHome();if(v==="payslip")renderSlip();if(v==="board")renderBoard();
-  if(v==="warehouse"){if(S.stamps.some(x=>x.st==="C")){stopWh();buildWorld();W.list.forEach((it,i)=>{if(it.odd){it.found=true;W.els[i].classList.add("found")}});W.found=5;count();$("#whIntro").style.display="none";$("#whDone").style.display="grid";W.t0=Date.now();frame()}else enterWh()}}
+  if(v==="warehouse")enterWh()}
 addEventListener("hashchange",route);route();
 }
 </script>
