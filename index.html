@@ -115,6 +115,19 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .whbar .btn{min-height:44px;padding:0 14px;font-size:15px}
 .count{font-weight:900;margin-right:auto;font-size:18px}
 #whMsg{min-height:80px;margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--paper);color:var(--pink)}
+#v-final{max-width:1400px}
+.scores{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.sc{border:3px solid var(--c);border-radius:12px;padding:6px 10px;text-align:center}
+.sc b{display:block;font-size:34px;line-height:1.1}
+.sc span{font-size:14px}
+.sc.turn{background:var(--c);color:#101010}
+.fhead{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between}
+.fhead strong{font-size:22px}
+#fTime{font:500 30px var(--mono);color:var(--mint)}
+.stagef{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.stagef .shot{width:min(100%,calc((100vh - 290px) * 1.79));min-width:300px}
+.stagef.two .shot{width:calc(50% - 4px);min-width:280px}
+.stagef svg{touch-action:manipulation}
 .pulse{animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{opacity:.2}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -158,6 +171,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <details><summary>原型測試用（正式版會拿掉）</summary>
     <p>關主驗收代碼：A 1203、B 1216、C 0333（倉庫關完成會自動蓋章）、D 0408。</p>
     <p>目前資料只存在這支手機的瀏覽器。正式版會接 Google 試算表，大螢幕看板才看得到所有分店。</p>
+    <p><a href="#station" style="color:var(--mint)">關卡平板模式</a>　<a href="#final" style="color:var(--mint)">大螢幕終極搶分</a></p>
     <button class="btn ghost" id="reset">重設原型資料</button>
   </details>
 </section>
@@ -185,6 +199,18 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <div class="scroller" id="scroller"><div class="shot"><img id="shot" alt="倉庫監視器畫面"><svg id="draw" viewBox="0 0 1376 768" aria-label="在畫面上圈出異常"></svg></div></div>
   <div class="whbar" id="whBar"></div>
   <div id="whMsg" aria-live="polite"></div>
+</section>
+
+<section class="view wide" id="v-final">
+  <div class="brand"><b>資源教室人力</b><span>· 全公司大夜班（終極挑戰）</span></div>
+  <div class="scores" id="fScores"></div>
+  <div class="fhead"><strong id="fTitle"></strong><span id="fTime"></span></div>
+  <div class="stagef" id="fStage">
+    <div class="shot" id="fRef" hidden><img src="web/normal.jpg" alt="正常的倉庫"></div>
+    <div class="shot"><img id="fImg" alt="本回合監視器畫面"><svg id="fDraw" viewBox="0 0 1376 768" aria-label="點出異常"></svg></div>
+  </div>
+  <div class="whbar" id="fBar"></div>
+  <div id="whMsgF" class="dim" aria-live="polite" style="min-height:52px;margin-top:8px;font-size:18px"></div>
 </section>
 
 <div class="modal" id="modal"><div class="card" id="mcard"></div></div>
@@ -314,11 +340,12 @@ function enterWh(){stopWh();W.r=-1;W.found=new Set();W.peek=false;setZoom(false)
   ["normal",...ROUNDS.map(r=>r.img)].forEach(n=>{new Image().src=SHOT(n)});
   $("#whTitle").textContent="倉庫夜間盤點";$("#whClock").textContent="22:00";show("normal");
   say("這是<b>下班前正常的倉庫</b>，請全組記住它。<br>之後每一班，用手指把怪的地方<b>圈起來</b>。沒有怪的地方，就按「本班無異常」。");
-  bar(btn("start","我們記好了",false)+btn("zoom","放大")+`<a class="btn ghost" href="#home">先不要</a>`)}
+  bar(btn("start","我們記好了",false)+btn("zoom","放大")+(W.station?"":`<a class="btn ghost" href="#home">先不要</a>`))}
 function startRound(r){W.r=r;W.found=new Set();W.peek=false;setZoom(false);const R=ROUNDS[r];
   $("#whTitle").textContent=R.title;$("#whClock").textContent=["00:12","01:47","02:58","03:33"][r];show(R.img);tools();
   say(`第 ${r+1} 班 / 共 ${ROUNDS.length} 班。圈錯不扣薪。`)}
 function endRound(){const last=W.r===ROUNDS.length-1;
+  if(last&&W.station){bar(`<span class="count">四班全部完成</span>${btn("again","換下一組（重置）",false)}`);$("#whMsg").insertAdjacentHTML("beforeend","<br><b>倉庫盤點平安下班！請找關主蓋章。</b>");return}
   if(last)stamp("C");
   bar(`<span class="count">本班完成</span>`+(last?`<a class="btn" href="#payslip">看薪資單</a>${btn("again","再玩一次")}`:btn("next","下一班",false)));
   if(last)$("#whMsg").insertAdjacentHTML("beforeend","<br><b>倉庫盤點平安下班，已自動蓋章。</b>")}
@@ -348,13 +375,78 @@ $("#whBar").addEventListener("click",e=>{const a=e.target.closest("[data-a]")?.d
     const t=R.list.find((_,i)=>!W.found.has(i));if(W.peek){W.peek=false;show(R.img);tools()}marks();svg.insertAdjacentHTML("beforeend",ring([t[0],t[1],t[2]*2,t[3]*2],"pulse"));setTimeout(marks,3100);say("監視器在閃的附近，再看仔細一點。")}
   if(a==="clear"){if(R.list.length){say(`這一班還有 ${R.list.length-W.found.size} 個地方怪怪的，再找找。`);return}say("<b>判斷正確：本班無異常。</b><br>能忍住不亂圈，是資深店員的素質。");endRound()}});
 
+/* ===== 大螢幕搶分 ===== */
+/* [中心x, 中心y, 半徑x, 半徑y, 名稱, 其他也算對的位置] */
+const FINAL=[
+ {img:"final1",list:[
+  [1225,45,62,45,"「來一客」變成「來兩客」"],
+  [1034,515,65,55,"籃子整疊倒過來了"],
+  [750,640,110,125,"梯子打開擋在路中間",[[1140,665,60,70]]],
+  [436,238,38,20,"逃生小人跑出畫面了"]]},
+ {img:"final2",list:[
+  [492,500,24,52,"多了一支滅火器"],
+  [1030,525,65,80,"椅子通通疊起來了"],
+  [422,238,28,16,"逃生燈從綠色變紅色"],
+  [304,310,55,40,"白板歪掉了"]]},
+ {img:"final3",list:[
+  [415,14,55,22,"有一盞燈沒開"],
+  [1208,205,45,30,"紙箱裡的貓"],
+  [776,305,18,18,"貨架上的貓"],
+  [787,364,20,18,"躲在紙箱後面的貓"],
+  [578,85,135,55,"抽風扇變成吊扇",[[408,155,32,32]]],
+  [840,715,190,35,"地板的警示線被擦掉一段"]]}
+];
+const COL=["#ffd23f","#5ec8ff","#ff8ac2","#9be564"];
+const FKEY="sxdg-final-v2",SEC=20;
+const fnew=()=>({r:0,turn:0,score:[0,0,0,0],hits:[],phase:"ready",hist:[]});
+let F;try{F=JSON.parse(localStorage.getItem(FKEY))||fnew()}catch(e){F=fnew()}
+const FT={left:SEC,id:0,two:false};
+const fsave=()=>{try{localStorage.setItem(FKEY,JSON.stringify(F))}catch(e){}};
+const tn=i=>TEAMS[i+1].name;
+const fsay=t=>{$("#whMsgF").textContent=t};
+function stopFinal(){clearInterval(FT.id);FT.id=0}
+function tick(){stopFinal();FT.left=SEC;$("#fTime").textContent=FT.left+" 秒";FT.id=setInterval(()=>{FT.left--;$("#fTime").textContent=FT.left+" 秒";if(FT.left<=0){snap();fsay(`${tn(F.turn)} 時間到，換下一組。`);nextTurn()}},1000)}
+function snap(){const{hist,...s}=F;F.hist.push(JSON.stringify(s));if(F.hist.length>60)F.hist.shift()}
+function nextTurn(){F.turn=(F.turn+1)%4;fsave();renderFinal();tick()}
+function renderFinal(){const R=FINAL[F.r],playing=F.phase==="play",top=Math.max(...F.score);
+  $("#fScores").innerHTML=F.score.map((s,i)=>`<div class="sc${playing&&i===F.turn?" turn":""}" style="--c:${COL[i]}"><span>${tn(i)}</span><b>${s}</b></div>`).join("");
+  $("#fImg").src=SHOT(R.img);$("#fRef").hidden=!FT.two;$("#fStage").classList.toggle("two",FT.two);
+  $("#fDraw").innerHTML=F.hits.map(([i,t])=>{const a=R.list[i];return`<ellipse cx="${a[0]}" cy="${a[1]}" rx="${a[2]+8}" ry="${a[3]+8}" fill="none" stroke="${t<0?"#ff3b2f":COL[t]}" stroke-width="8"${t<0?" stroke-dasharray=\"18 12\"":""}/>`}).join("");
+  const left=R.list.length-F.hits.length,last=F.r===FINAL.length-1;
+  $("#fTitle").textContent=F.phase==="end"?"發薪結果":`第 ${F.r+1} 回合 / ${FINAL.length}　剩 ${left} 個`+(playing?`　輪到 ${tn(F.turn)}`:"");
+  if(!playing)$("#fTime").textContent="";
+  const b=(a,t,g=true)=>`<button class="btn${g?" ghost":""}" data-f="${a}">${t}</button>`;
+  $("#fBar").innerHTML=(F.phase==="ready"?b("go","開始本回合",false):playing?b("skip","跳過這組")+b("reveal","公布剩下答案"):F.phase==="done"?b("next",last?"看最後結果":"下一回合",false):"")
+    +(F.phase==="end"?"":b("two",FT.two?"只看監視器":"並排比對正常版"))+(F.hist.length?b("undo","復原上一步"):"")+b("reset","重新開始");
+  if(F.phase==="end")fsay(`第一名：${F.score.map((s,i)=>s===top?tn(i):"").filter(Boolean).join("、")}（${top} 分）。全員 +1 幣，第一名再 +2 幣。`)}
+$("#fDraw").addEventListener("click",e=>{if(F.phase!=="play")return;const b=$("#fDraw").getBoundingClientRect(),x=(e.clientX-b.left)/b.width*1376,y=(e.clientY-b.top)/b.height*768,R=FINAL[F.r];
+  const on=a=>Math.abs(a[0]-x)<=a[2]+15&&Math.abs(a[1]-y)<=a[3]+15;
+  const i=R.list.findIndex((a,i)=>!F.hits.some(h=>h[0]===i)&&(on(a)||(a[5]||[]).some(on)));
+  snap();
+  if(i<0){fsay(`${tn(F.turn)} 點到正常的東西，換下一組。`);nextTurn();return}
+  F.hits.push([i,F.turn]);F.score[F.turn]++;fsay(`${tn(F.turn)} 得分！${R.list[i][4]}`);
+  if(F.hits.length===R.list.length){F.phase="done";stopFinal();fsave();renderFinal()}else nextTurn()});
+$("#fBar").addEventListener("click",e=>{const a=e.target.closest("[data-f]")?.dataset.f;if(!a)return;
+  if(a==="two"){FT.two=!FT.two;renderFinal();return}
+  if(a==="reset"){ask(`<h2 style="margin-top:0">重新開始搶分？</h2><p class="dim">四組分數會歸零。</p>`,"歸零重來","取消",()=>{stopFinal();F=fnew();fsave();fsay("");renderFinal()});return}
+  if(a==="undo"){stopFinal();const hist=F.hist,s=JSON.parse(hist.pop());F={...s,hist};fsave();renderFinal();fsay("已復原。");if(F.phase==="play")tick();return}
+  if(a==="skip"){snap();fsay(`${tn(F.turn)} 這次跳過。`);nextTurn();return}
+  snap();
+  if(a==="go"){F.phase="play";if(!F.hits.length)F.turn=F.r%4;fsay("每組派一人上來點一下。");fsave();renderFinal();tick();return}
+  if(a==="reveal"){stopFinal();FINAL[F.r].list.forEach((_,i)=>{if(!F.hits.some(h=>h[0]===i))F.hits.push([i,-1])});F.phase="done";fsay("虛線是沒被找到的異常。")}
+  if(a==="next"){if(F.r===FINAL.length-1)F.phase="end";else{F.r++;F.hits=[];F.phase="ready";fsay("")}}
+  fsave();renderFinal()});
+/* 重新整理後停在進行中的回合時，先暫停等主持人開始 */
+if(F.phase==="play")F.phase="ready";
+
 /* 路由 */
-const views={checkin:"v-checkin",reveal:"v-reveal",home:"v-home",payslip:"v-payslip",board:"v-board",warehouse:"v-wh"};
-function route(){let v=location.hash.slice(1)||"home";if(!views[v])v="home";if(!S.me&&v!=="checkin"&&v!=="board")v="checkin";
+const views={checkin:"v-checkin",reveal:"v-reveal",home:"v-home",payslip:"v-payslip",board:"v-board",warehouse:"v-wh",station:"v-wh",final:"v-final"};
+function route(){let v=location.hash.slice(1)||"home";if(!views[v])v="home";if(!S.me&&!["checkin","board","station","final"].includes(v))v="checkin";
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id===views[v]));
-  if(v!=="warehouse")stopWh();close();scrollTo(0,0);
+  stopWh();stopFinal();close();scrollTo(0,0);
   if(v==="checkin")renderRoster();if(v==="reveal")runReveal();if(v==="home")renderHome();if(v==="payslip")renderSlip();if(v==="board")renderBoard();
-  if(v==="warehouse")enterWh()}
+  if(v==="warehouse"||v==="station"){W.station=v==="station";enterWh()}
+  if(v==="final")renderFinal()}
 addEventListener("hashchange",route);route();
 }
 </script>
