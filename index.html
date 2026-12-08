@@ -176,7 +176,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <details><summary>原型測試用（正式版會拿掉）</summary>
     <p>關主驗收代碼：A 1203、B 1216、C 0333（倉庫關完成會自動蓋章）、D 0408。</p>
     <p>目前資料只存在這支手機的瀏覽器。正式版會接 Google 試算表，大螢幕看板才看得到所有分店。</p>
-    <p><a href="#station" style="color:var(--mint)">關卡平板模式</a>　<a href="#final" style="color:var(--mint)">大螢幕終極搶分</a></p>
+    <p><a href="#station" style="color:var(--mint)">關卡平板模式</a>　<a href="#final" style="color:var(--mint)">大螢幕終極搶分</a>　<a href="checkout.html" style="color:var(--mint)">結帳關平板</a></p>
     <button class="btn ghost" id="reset">重設原型資料</button>
   </details>
 </section>
@@ -232,7 +232,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 {
 const ROSTER=[["林雨晴",1],["陳柏宇",1],["黃子涵",1],["張承恩",1],["李思妤",1],["王冠廷",2],["吳佳穎",2],["劉宥辰",2],["蔡沛涵",2],["楊景翔",2],["許芷瑄",3],["鄭品睿",3],["謝欣妍",3],["郭宇軒",3],["洪語彤",3],["曾柏翰",4],["邱詩涵",4],["廖家豪",4],["賴昀蓁",4],["周承睿",4]];
 const TEAMS={1:{name:"地下一樓分店",note:"電梯不會停在這層，請走樓梯。"},2:{name:"不存在的四樓分店",note:"本棟只有三樓。請不要想太多。"},3:{name:"頂樓分店",note:"風很大是正常的。如果風在講話，請通知社長。"},4:{name:"電梯裡分店",note:"請不要按 13 樓。本棟沒有 13 樓。"}};
-const ST={A:{name:"深夜便利商店",code:"1203"},B:{name:"聖誕派對助理",code:"1216"},C:{name:"倉庫夜間盤點",code:"0333"},D:{name:"怪談寫手",code:"0408"}};
+const ST={A:{name:"深夜便利商店",code:"1203"},B:{name:"大夜班結帳",code:"1216"},C:{name:"倉庫夜間盤點",code:"0333"},D:{name:"怪談寫手",code:"0408"}};
 const KEY="sxdg-proto-v1";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
