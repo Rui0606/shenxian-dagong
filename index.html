@@ -50,6 +50,15 @@ input{font:inherit;font-size:16px;width:100%;min-height:48px;padding:0 14px;bord
 .seal{position:absolute;right:14px;bottom:12px;width:54px;height:54px;border:3px solid var(--red);color:var(--red);border-radius:6px;display:grid;place-items:center;font-family:var(--hand);font-size:22px;transform:rotate(-8deg);opacity:.85}
 .typer{font-family:var(--mono);font-size:14px;color:var(--mint);min-height:120px;white-space:pre-line}
 .team-name{font-size:clamp(34px,9vw,52px);font-weight:900;line-height:1.05;margin:6px 0}
+.badge .photo img{width:100%;height:100%;object-fit:cover}
+.badge .photo .face{align-self:center;font-size:56px}
+.card{max-height:92dvh;overflow:auto}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.picks button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:#1b2b26;color:var(--ink)}
+.picks button[aria-pressed=true]{border:3px solid var(--mint)}
+.preview{display:block;width:180px;aspect-ratio:3/4;margin:0 auto;border-radius:8px}
+.file{position:relative;cursor:pointer}
+.file input{position:absolute;inset:0;opacity:0;width:100%}
 /* 工作清單 */
 .jobs{display:grid;gap:10px}
 .job{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
@@ -159,6 +168,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
     <div class="team-name" id="rvTeam"></div>
     <p class="hand" id="rvNote"></p>
     <div id="rvBadge"></div>
+    <button class="btn ghost block" data-photo style="margin-bottom:10px">拍員工照</button>
     <a class="btn block" href="#home">開始上工</a>
   </div>
 </section>
@@ -169,6 +179,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <h1 id="hHello"></h1>
   <p class="hand" id="hNote"></p>
   <div id="hBadge"></div>
+  <button class="btn ghost block" data-photo>拍員工照／換頭像</button>
   <h2>今天的四份工作</h2>
   <p class="dim" style="font-size:14px">做完一份請關主驗收蓋章。越後面的工作時薪越高。</p>
   <div class="jobs" id="jobs"></div>
@@ -245,15 +256,51 @@ const total=()=>S.stamps.reduce((a,s)=>a+wageOf(s.order),0)+(S.human?1:0);
 
 function badge(){const m=S.me,t=TEAMS[m.team];return`<div class="badge">
 <div class="co"><span>資源教室人力（股）　자원교실 인력</span><span>員工證</span></div>
-<div class="photo"><svg viewBox="0 0 60 70" width="80"><circle cx="30" cy="26" r="13" fill="#a99f86"/><path d="M6 70c2-18 12-26 24-26s22 8 24 26z" fill="#a99f86"/></svg></div>
+<div class="photo">${face()}</div>
 <div><div class="nm">${esc(m.name)}</div><dl><dt>編號</dt><dd>SX-${String(m.no).padStart(3,"0")}</dd><dt>分店</dt><dd>${esc(t.name)}</dd><dt>有效</dt><dd>今天下班前</dd></dl></div>
 <div class="seal">社長</div></div>`}
+
+/* 員工照：只在本機處理與保存，不上傳；原始照片不保留 */
+function face(){if(S.photo)return`<img src="${S.photo}" alt="員工照">`;if(S.avatar)return`<span class="face">${S.avatar}</span>`;
+  return`<svg viewBox="0 0 60 70" width="80"><circle cx="30" cy="26" r="13" fill="#a99f86"/><path d="M6 70c2-18 12-26 24-26s22 8 24 26z" fill="#a99f86"/></svg>`}
+const FILTERS={pixel:"馬賽克",cctv:"監視器",copy:"影印機"},AVATARS=["👻","🐈‍⬛","🦇","🎃","👽","🐸"];
+function filtered(img,kind){const W=240,H=320,[w,h]=kind==="pixel"?[27,36]:[60,80];
+  const small=document.createElement("canvas");small.width=w;small.height=h;const s=small.getContext("2d");
+  const k=Math.max(w/img.width,h/img.height);s.drawImage(img,(w-img.width*k)/2,(h-img.height*k)/2,img.width*k,img.height*k);
+  const d=s.getImageData(0,0,w,h),p=d.data;
+  for(let i=0;i<p.length;i+=4){const g=p[i]*.3+p[i+1]*.59+p[i+2]*.11;let c;
+    if(kind==="pixel")c=[0,1,2].map(j=>Math.round(p[i+j]/85)*85);
+    else if(kind==="cctv"){const v=g+(Math.random()-.5)*60;c=[v*.45,v*1.05,v*.7]}
+    else c=g<80?[35,32,26]:g<150?[130,124,108]:[239,233,216];
+    [p[i],p[i+1],p[i+2]]=c}
+  s.putImageData(d,0,0);
+  const out=document.createElement("canvas");out.width=W;out.height=H;const o=out.getContext("2d");o.imageSmoothingEnabled=false;o.drawImage(small,0,0,W,H);
+  if(kind==="cctv"){o.fillStyle="#0005";for(let y=0;y<H;y+=6)o.fillRect(0,y,W,2)}
+  return out.toDataURL("image/jpeg",.8)}
+function refreshBadges(){["#rvBadge","#hBadge"].forEach(id=>{if($(id).innerHTML)$(id).innerHTML=badge()})}
+function photoDialog(){let img=null,kind="pixel",url="";
+  const draw=msg=>{$("#mcard").innerHTML=`<h2 style="margin-top:0">員工照</h2><p class="dim" style="font-size:14px">照片只留在這支手機，不會上傳。會先套濾鏡再貼上員工證。</p>
+    ${url?`<img class="preview" src="${url}" alt="濾鏡預覽"><div class="picks">${Object.entries(FILTERS).map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===kind}">${n}</button>`).join("")}</div><button class="btn block" data-use>就用這張</button>`:""}
+    <div class="row"><label class="btn ghost file">${url?"重拍":"用鏡頭拍"}<input type="file" accept="image/*" capture="user"></label><label class="btn ghost file">從相簿選<input type="file" accept="image/*"></label></div>
+    <p class="dim" style="margin:12px 0 0;font-size:14px">不想拍照？選一個怪談頭像：</p><div class="picks">${AVATARS.map(a=>`<button data-av="${a}" style="font-size:28px">${a}</button>`).join("")}</div>
+    <p class="hand" style="font-size:18px">${msg||""}</p><button class="btn ghost block" data-x>先不要</button>`;
+    $("#mcard").querySelectorAll("input[type=file]").forEach(inp=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;const src=URL.createObjectURL(f),im=new Image();
+      im.onload=()=>{URL.revokeObjectURL(src);img=im;url=filtered(img,kind);draw()};
+      im.onerror=()=>{URL.revokeObjectURL(src);draw("這張照片讀不出來，換一張試試。")};im.src=src})};
+  const done=(photo,avatar)=>{S.photo=photo;S.avatar=avatar;save();refreshBadges();close()};
+  draw();$("#modal").classList.add("on");
+  $("#mcard").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+    if(b.dataset.k){kind=b.dataset.k;url=filtered(img,kind);draw()}
+    else if("use" in b.dataset)done(url,null);
+    else if(b.dataset.av)done(null,b.dataset.av);
+    else if("x" in b.dataset)close()}}
+document.querySelectorAll("[data-photo]").forEach(b=>b.onclick=photoDialog);
 
 /* 打卡 */
 function renderRoster(){const q=$("#q").value.trim();$("#roster").innerHTML=ROSTER.map((r,i)=>r[0].includes(q)?`<button class="chip" data-i="${i}">${esc(r[0])}</button>`:"").join("")}
 $("#q").addEventListener("input",renderRoster);
 $("#roster").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const r=ROSTER[b.dataset.i];
-  ask(`<h2 style="margin-top:0">你是 ${esc(r[0])} 嗎？</h2><p class="dim">打卡之後就正式上工了。</p>`,"是我，打卡","不是",()=>{S.me={name:r[0],team:r[1],no:+b.dataset.i+1};S.stamps=[];S.human=false;save();location.hash="reveal"})});
+  ask(`<h2 style="margin-top:0">你是 ${esc(r[0])} 嗎？</h2><p class="dim">打卡之後就正式上工了。</p>`,"是我，打卡","不是",()=>{S.me={name:r[0],team:r[1],no:+b.dataset.i+1};S.stamps=[];S.human=false;S.photo=S.avatar=null;save();location.hash="reveal"})});
 
 /* 分派動畫 */
 let typing=0;
