@@ -50,12 +50,12 @@ const ITEMS={
  folder:["L夾",20,"3627","📁"], hanger:["衣架",15,"4908","🪝"], pen:["原子筆",15,"1582","🖊️"],
  tissue:["衛生紙",10,"6073","🧻"], snack:["零食",25,"8264","🍪"], usb:["隨身碟",200,"5139","💾"], cup:["環保杯",130,"2870","☕"]};
 const TEAMS=["地下一樓分店","不存在的四樓分店","頂樓分店","電梯裡分店"];
-/* 每組要掃的 5 樣、要湊的金額。金額尾數不是 0 或 5，原價一定湊不出來 */
+/* 每組要掃的 5 樣、要湊的金額。原價只有一種湊法；友善時光打折後會多出其他湊法 */
 const JOB=[
- {list:["mag","sock","folder","cup","snack"],target:227},
- {list:["towel","sleeve","pen","tissue","mat"],target:254},
- {list:["tee","key","hanger","pouch","snack"],target:202},
- {list:["coat","usb","sock","pen","folder"],target:562}];
+ {list:["mag","sock","folder","cup","snack"],target:335},
+ {list:["towel","sleeve","pen","tissue","mat"],target:415},
+ {list:["tee","key","hanger","pouch","snack"],target:385},
+ {list:["coat","usb","sock","pen","folder"],target:380}];
 const STICKERS=[9,8,5];
 const rev=s=>[...s].reverse().join("");
 /* 標籤：手動碼 → {item, name, no, type} */
@@ -121,16 +121,16 @@ function payPage(){const J=JOB[G.t];
  on("#quit",()=>{if(confirm("確定清除本組進度？"))home()});
  on("#done",()=>{const s=sum();if(s!==J.target){say(s>J.target?`多了 ${Math.round((s-J.target)*10)/10} 元。客人的眼神開始不對勁。`:`還差 ${Math.round((J.target-s)*10)/10} 元。客人還在等。`);return}
    view(`<div class="card"><b>結帳成功！</b><p style="font-size:80px;margin:0">🧾</p><p>${J.target} 元，一毛不差。客人笑著走出去了……穿過了還沒開的門。</p><p><b style="font-size:24px">請找關主蓋章</b></p></div><button class="ghost" id="quit">換下一組（重置）</button>`);on("#quit",home)});
- on("#ai",()=>{const lines=["AI 店長：「原價怎麼加，尾數不是 0 就是 5。你看看客人帶多少。我什麼都沒說喔。」",
-   "AI 店長：「再撐一下，友善時光到了就能貼貼紙。一張貼紙只能貼在一件商品上。」",
-   `AI 店長：「好啦偷偷講：把折扣貼在『${solve()}』上試試看。社長問起就說是你自己想的。」`];
+ on("#ai",()=>{const lines=["AI 店長：「先拿大的，再用小的補。拿太多就放回去，客人不會生氣……大概。」",
+   "AI 店長：「原價就湊得出來喔。真的卡住的話，等友善時光貼紙，路會變多。」",
+   `AI 店長：「好啦偷偷講：原價的話，『${solve()}』。社長問起就說是你自己想的。」`];
    say(lines[Math.min(G.hint++,2)])});
  drawPay();
  timer=setInterval(()=>{if(G.unlock)return;if(--G.left<=0){G.unlock=true;say("叮咚！友善時光開始了，可以用貼紙打折。")}drawStick()},1000)}
 function say(t){const el=app.querySelector("#say");el.hidden=false;el.textContent=t}
-/* 找出一組解，回傳要貼貼紙的商品名 */
-function solve(){const J=JOB[G.t];for(const f of [8,9,5])for(let n=0;n<3**5;n++){const q=J.list.map((_,i)=>Math.floor(n/3**i)%3),base=J.list.reduce((a,k,i)=>a+ITEMS[k][1]*q[i],0);
-   const i=J.list.findIndex((k,i)=>q[i]&&Math.abs(base-ITEMS[k][1]*(10-f)/10-J.target)<.01);if(i>=0)return`${ITEMS[J.list[i]][0]}（${f} 折）`}return"？"}
+/* 找出原價解，回傳其中一樣要拿幾個 */
+function solve(){const J=JOB[G.t];for(let n=0;n<3**5;n++){const q=J.list.map((_,i)=>Math.floor(n/3**i)%3);
+   if(J.list.reduce((a,k,i)=>a+ITEMS[k][1]*q[i],0)===J.target){const i=q.indexOf(Math.max(...q));return`${ITEMS[J.list[i]][0]}要拿 ${q[i]} 個`}}return"？"}
 function drawPay(){app.querySelector("#items").innerHTML=JOB[G.t].list.map(k=>`<li><span>${ITEMS[k][3]} ${ITEMS[k][0]}　${ITEMS[k][1]} 元${G.on===k&&G.sticker&&G.qty[k]?`　<b style="color:#ffd23f">1 件 ${G.sticker} 折</b>`:""}</span><span class="qty"><button class="ghost" data-m="${k}" aria-label="減少${ITEMS[k][0]}">−</button>${G.qty[k]||0}<button class="ghost" data-p="${k}" aria-label="增加${ITEMS[k][0]}">＋</button></span></li>`).join("");
  on("[data-m]",b=>{const k=b.dataset.m;G.qty[k]=Math.max(0,(G.qty[k]||0)-1);drawPay()});
  on("[data-p]",b=>{const k=b.dataset.p;G.qty[k]=Math.min(2,(G.qty[k]||0)+1);drawPay()});
