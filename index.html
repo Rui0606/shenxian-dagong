@@ -183,29 +183,22 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <h2>今天的四份工作</h2>
   <p class="dim" style="font-size:14px">做完一份請關主驗收蓋章。越後面的工作時薪越高。</p>
   <div class="jobs" id="jobs"></div>
-  <div class="nav"><a class="btn ghost" href="#payslip">我的薪資單</a><a class="btn ghost" href="#board">分店看板</a></div>
-  <details><summary>原型測試用（正式版會拿掉）</summary>
-    <p>關主驗收代碼：A 1203、B 1216、C 0333（倉庫關完成會自動蓋章）、D 0408。</p>
-    <p>目前資料只存在這支手機的瀏覽器。正式版會接 Google 試算表，大螢幕看板才看得到所有分店。</p>
-    <p><a href="#station" style="color:var(--mint)">關卡平板模式</a>　<a href="#final" style="color:var(--mint)">大螢幕終極搶分</a>　<a href="checkout.html" style="color:var(--mint)">結帳關平板</a>　<a href="vote.html" style="color:var(--mint)">怪談投稿</a>　<a href="vote.html#host" style="color:var(--mint)">投稿主持台</a></p>
-    <button class="btn ghost" id="reset">重設原型資料</button>
-  </details>
+  <div class="nav"><a class="btn ghost" href="#payslip">我的薪資單</a><a class="btn ghost" href="vote.html">怪談投稿／投票</a></div>
+  <button class="btn ghost block" id="reset" style="margin-top:28px">清除這支手機的資料</button>
 </section>
 
 <!-- 薪資單 -->
 <section class="view" id="v-payslip">
   <div class="brand"><b>資源教室人力</b><span>· 薪資單</span></div>
   <div class="slip" id="slip"></div>
-  <div class="nav"><a class="btn ghost" href="#home">回員工首頁</a><a class="btn ghost" href="#board">分店看板</a></div>
+  <div class="nav"><a class="btn ghost" href="#home">回員工首頁</a><a class="btn ghost" href="vote.html">怪談投稿／投票</a></div>
 </section>
 
-<!-- 看板 -->
-<section class="view wide" id="v-board">
-  <div class="brand"><b>資源教室人力</b><span>· 各分店上工狀況</span></div>
-  <h1>今晚，所有分店都要平安下班</h1>
-  <p class="dim">原型：自己的分店是真實進度，其他分店用「模擬」按鈕代替。</p>
-  <div class="board" id="boardGrid"></div>
-  <div class="row" style="max-width:520px"><button class="btn ghost" id="sim">模擬其他分店進度</button><a class="btn ghost" href="#home">回員工首頁</a></div>
+<!-- 打卡 QR（投影用） -->
+<section class="view" id="v-qr">
+  <h1 style="text-align:center">掃我打卡上班</h1>
+  <div id="qrBox" style="background:#fff;border-radius:16px;padding:12px;max-width:min(520px,70vh);margin:0 auto"></div>
+  <p id="qrUrl" class="dim" style="text-align:center;overflow-wrap:anywhere"></p>
 </section>
 
 <!-- 倉庫 -->
@@ -239,6 +232,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
   <button class="btn block" id="back">我休息好了</button>
 </div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 {
 const ROSTER=[["林雨晴",1],["陳柏宇",1],["黃子涵",1],["張承恩",1],["李思妤",1],["王冠廷",2],["吳佳穎",2],["劉宥辰",2],["蔡沛涵",2],["楊景翔",2],["許芷瑄",3],["鄭品睿",3],["謝欣妍",3],["郭宇軒",3],["洪語彤",3],["曾柏翰",4],["邱詩涵",4],["廖家豪",4],["賴昀蓁",4],["周承睿",4]];
@@ -314,7 +308,7 @@ function runReveal(){const m=S.me,t=TEAMS[m.team];$("#revealOut").hidden=true;co
 function renderHome(){const m=S.me,t=TEAMS[m.team];$("#hHello").textContent=`${m.name}，歡迎上工`;$("#hNote").textContent=t.note;$("#hBadge").innerHTML=badge();
   $("#jobs").innerHTML=Object.entries(ST).map(([k,s])=>{const d=S.stamps.find(x=>x.st===k);
     return`<div class="job${d?" done":""}"><div class="k">${k}</div><div><b>${s.name}</b><small>${d?`第 ${d.order} 份工作・時薪 ${wageOf(d.order)} 幣`:"還沒上工"}</small></div>
-    <div class="act">${d?"":(k==="C"?`<a class="btn" href="#warehouse">進倉庫</a>`:`<button class="btn" data-st="${k}">關主驗收</button>`)}</div></div>`}).join("")}
+    <div class="act">${d?"":`<button class="btn" data-st="${k}">關主驗收</button>`}</div></div>`}).join("")}
 $("#jobs").addEventListener("click",e=>{const b=e.target.closest("[data-st]");if(b)verify(b.dataset.st)});
 
 function stamp(k){if(S.stamps.some(x=>x.st===k))return;S.stamps.push({st:k,order:S.stamps.length+1,at:Date.now()});save()}
@@ -335,7 +329,7 @@ function celebrate(n){const d=S.stamps[S.stamps.length-1];$("#mcard").onclick=nu
   $("#ok").onclick=()=>{close();route()}}
 function close(){$("#modal").classList.remove("on");$("#mcard").onclick=null}
 function ask(html,yes,no,fn){$("#mcard").innerHTML=html+`<div class="row"><button class="btn ghost" id="n">${no}</button><button class="btn" id="y">${yes}</button></div>`;$("#modal").classList.add("on");$("#n").onclick=close;$("#y").onclick=()=>{close();fn()}}
-$("#reset").onclick=()=>ask(`<h2 style="margin-top:0">重設原型資料？</h2><p class="dim">打卡、蓋章和薪資會清空，回到打卡畫面。</p>`,"重設","取消",()=>{S=fresh();save();location.hash="checkin";route()});
+$("#reset").onclick=()=>ask(`<h2 style="margin-top:0">清除資料？</h2><p class="dim">打卡、員工照、蓋章和薪資會清空，回到打卡畫面。</p>`,"清除","取消",()=>{S=fresh();save();location.hash="checkin";route()});
 
 /* 薪資單 */
 function renderSlip(){const m=S.me,t=TEAMS[m.team];
@@ -349,11 +343,10 @@ function renderSlip(){const m=S.me,t=TEAMS[m.team];
   <p class="hand" style="margin-top:14px">${S.stamps.length===4?"四份工作全部完成，平安下班。":"還有工作沒做完，加油。"}</p>
   <div class="fine">本薪資單如自動出現第五個章，請立即通知社長。</div>`}
 
-/* 看板 */
-function renderBoard(){const mine=S.me?.team;$("#boardGrid").innerHTML=[1,2,3,4].map(n=>{const c=n===mine?S.stamps.length:S.demo[n];const w=[0,1,3,6,10][c];
-  return`<div class="store${n===mine?" me":""}"><h3>${TEAMS[n].name}</h3><div class="dots">${[0,1,2,3].map(i=>`<i class="${i<c?"on":""}"></i>`).join("")}</div>
-  <div class="w">${w}<small style="font-size:16px"> 幣／人</small></div><p class="dim" style="margin:6px 0 0">${c===4?"全員平安下班":`完成 ${c} / 4 份工作`}</p></div>`}).join("")}
-$("#sim").onclick=()=>{const o=[1,2,3,4].filter(n=>n!==S.me?.team&&S.demo[n]<4);if(o.length){S.demo[o[Math.floor(Math.random()*o.length)]]++;save()}renderBoard()};
+/* 打卡 QR */
+function renderQr(){const url=location.href.split("#")[0].split("?")[0]+"#checkin";$("#qrUrl").textContent=url;
+  if(!window.qrcode){$("#qrBox").textContent="QR 元件載入失敗，請用下面的網址。";return}
+  const q=qrcode(0,"M");q.addData(url);q.make();$("#qrBox").innerHTML=q.createSvgTag({cellSize:8,margin:16,scalable:true})}
 
 /* 請假 */
 $("#leaveBtn").onclick=()=>{S.leaves++;save();$("#leave").classList.add("on");$("#back").focus()};
@@ -508,11 +501,11 @@ $("#fBar").addEventListener("click",e=>{const a=e.target.closest("[data-f]")?.da
 if(F.phase==="play")F.phase="ready";
 
 /* 路由 */
-const views={checkin:"v-checkin",reveal:"v-reveal",home:"v-home",payslip:"v-payslip",board:"v-board",warehouse:"v-wh",station:"v-wh",final:"v-final"};
-function route(){let v=location.hash.slice(1)||"home";if(!views[v])v="home";if(!S.me&&!["checkin","board","station","final"].includes(v))v="checkin";
+const views={checkin:"v-checkin",reveal:"v-reveal",home:"v-home",payslip:"v-payslip",qr:"v-qr",warehouse:"v-wh",station:"v-wh",final:"v-final"};
+function route(){let v=location.hash.slice(1)||"home";if(!views[v])v="home";if(!S.me&&!["checkin","qr","station","final"].includes(v))v="checkin";
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id===views[v]));
   stopWh();stopFinal();close();scrollTo(0,0);
-  if(v==="checkin")renderRoster();if(v==="reveal")runReveal();if(v==="home")renderHome();if(v==="payslip")renderSlip();if(v==="board")renderBoard();
+  if(v==="checkin")renderRoster();if(v==="reveal")runReveal();if(v==="home")renderHome();if(v==="payslip")renderSlip();if(v==="qr")renderQr();
   if(v==="warehouse"||v==="station"){W.station=v==="station";enterWh()}
   if(v==="final")renderFinal()}
 addEventListener("hashchange",route);route();

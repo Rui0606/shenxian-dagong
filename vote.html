@@ -24,6 +24,8 @@ textarea{font:inherit;width:100%;min-height:110px;padding:12px;border-radius:10p
 .rule.win{outline:6px solid #ffd23f}
 main.wide .rule p{font-size:clamp(20px,2vw,30px);margin:4px 0}
 .rule button{border-color:var(--dark);background:var(--dark);color:var(--paper);margin:6px 6px 0 0}
+.qr{width:min(300px,34vh);background:#fff;border-radius:12px;padding:8px;margin:0 0 12px}
+.qr svg{display:block;width:100%;height:auto}
 .rule button.ghost{background:transparent;color:var(--dark)}
 @keyframes in{from{opacity:0;transform:scale(1.2) rotate(-3deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -31,6 +33,7 @@ main.wide .rule p{font-size:clamp(20px,2vw,30px);margin:4px 0}
 </head>
 <body>
 <main id="app"><p class="dim">連線中……</p></main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 /* 建好 Firebase 專案後，把網頁設定貼在這裡取代 null。null＝示範模式（只有同一台電腦的分頁互通） */
 const FIREBASE_CONFIG={
@@ -108,13 +111,14 @@ function student(){
   on("[data-v]",b=>{D.mine=b.dataset.v;db.set("votes/"+uid,D.mine);render()});
 }
 
+function qr(url){if(!window.qrcode)return"";const q=qrcode(0,"M");q.addData(url);q.make();return`<div class="qr">${q.createSvgTag({cellSize:6,margin:12,scalable:true})}</div>`}
 function screen(){
   const p=phase(),c=counts(),top=Math.max(0,...Object.values(c));let list=rules(),h;
   const url=location.href.split("#")[0];
   if(p==="result")list.sort(([a],[b])=>(c[b]||0)-(c[a]||0));
   const cards=list.map(([id,r])=>`<div class="rule${p==="result"&&top&&c[id]===top?" win":""}"><small>${TEAMS[r.team]}</small><p>${esc(r.text)}</p>${p==="result"?`<span class="n">${c[id]||0} 票</span>`:""}</div>`).join("");
-  if(p==="wait")h=`<h1>怪談守則徵稿，即將開始</h1><p>手機打開：${esc(url)}</p>`;
-  else if(p==="write")h=`<h1>新進守則公告欄</h1><p class="dim">手機打開：${esc(url)}</p><div class="grid">${cards||"<p>等待第一條守則……</p>"}</div>`;
+  if(p==="wait")h=`<h1>怪談守則徵稿，即將開始</h1>${qr(url)}<p class="dim">掃 QR code，或手機打開：${esc(url)}</p>`;
+  else if(p==="write")h=`<h1>新進守則公告欄</h1><div class="row">${qr(url)}<p class="dim">掃 QR code 投稿<br>${esc(url)}</p></div><div class="grid">${cards||"<p>等待第一條守則……</p>"}</div>`;
   else if(p==="vote")h=`<h1>票選最毛的守則　已投 ${Object.keys(D.votes).length} 票</h1><div class="grid">${cards}</div>`;
   else{const winners=[...new Set(list.filter(([id])=>top&&c[id]===top).map(([,r])=>TEAMS[r.team]))];
     h=`<h1>${winners.length?`怪談第一名：${winners.join("、")}！全組 +2 幣`:"沒有人投票"}</h1><div class="grid">${cards}</div>`}
