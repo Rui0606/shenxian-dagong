@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>怪談守則投稿｜資源教室人力</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1613;--panel:#14211d;--line:#2a3d36;--mint:#a8f0cf;--ink:#e6eee9;--dim:#8ea69d;--paper:#efe9d8;--dark:#23201a;--red:#cf3a2e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Noto Sans TC",system-ui,sans-serif}
+main{max-width:640px;margin:0 auto;padding:18px}
+main.wide{max-width:1300px}
+h1{font-size:clamp(26px,5vw,44px);margin:0 0 10px;line-height:1.2}h2{font-size:20px;margin:20px 0 8px}
+.dim{color:var(--dim)}
+button{font:inherit;font-weight:700;min-height:52px;padding:0 20px;border-radius:10px;border:1px solid var(--mint);background:var(--mint);color:#0b1b15;cursor:pointer}
+button.ghost{background:transparent;color:var(--mint)}
+button:disabled{opacity:.4}
+textarea{font:inherit;width:100%;min-height:110px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.rule{background:var(--paper);color:var(--dark);border-radius:12px;padding:14px 16px;margin:0 0 10px;animation:in .5s ease-out both;overflow-wrap:anywhere}
+.rule small{display:block;color:#6d6658}
+.rule .n{font-size:34px;font-weight:900;color:var(--red)}
+.rule.win{outline:6px solid #ffd23f}
+main.wide .rule p{font-size:clamp(20px,2vw,30px);margin:4px 0}
+.rule button{border-color:var(--dark);background:var(--dark);color:var(--paper);margin:6px 6px 0 0}
+.rule button.ghost{background:transparent;color:var(--dark)}
+@keyframes in{from{opacity:0;transform:scale(1.2) rotate(-3deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main id="app"><p class="dim">連線中……</p></main>
+<script>
+/* 建好 Firebase 專案後，把網頁設定貼在這裡取代 null。null＝示範模式（只有同一台電腦的分頁互通） */
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyDAWk3CUuLAzsP71Bf3fom9ogKNef1mrMI",
+  authDomain:"shenxian-dagong.firebaseapp.com",
+  databaseURL:"https://shenxian-dagong-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"shenxian-dagong",
+  appId:"1:305599023823:web:298f958702532c955a85ba"
+};
+</script>
+<script>
+{
+const TEAMS=["地下一樓分店","不存在的四樓分店","頂樓分店","電梯裡分店"],MAX=60;
+const app=document.querySelector("#app");
+const view=location.hash.slice(1); /* ""＝學生　screen＝投影　host＝主持人 */
+addEventListener("hashchange",()=>location.reload());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const D={state:null,approved:{},pending:{},votes:{},mine:null};
+let db,uid,team=null,err="",shown="";
+try{const t=sessionStorage.getItem("sxdg-team");if(t!==null)team=+t}catch(e){}
+
+/* ===== 資料層 ===== */
+const sdk=n=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=`https://www.gstatic.com/firebasejs/10.12.2/firebase-${n}-compat.js`;s.onload=ok;s.onerror=no;document.head.append(s)});
+async function fireStore(){
+  for(const n of ["app","auth","database"])await sdk(n);
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const auth=firebase.auth();
+  let user=await new Promise(r=>{const off=auth.onAuthStateChanged(u=>{off();r(u)})});
+  if(view){
+    if(!user||user.isAnonymous){await new Promise(()=>{app.innerHTML=`<h1>工作人員登入</h1><button id="login">用 Google 帳號登入</button><p id="e" class="dim"></p>`;
+      app.querySelector("#login").onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(()=>location.reload()).catch(e=>app.querySelector("#e").textContent="登入失敗："+e.code)})}
+  }else if(!user)user=(await auth.signInAnonymously()).user;
+  uid=user.uid;
+  const ref=p=>firebase.database().ref(p);
+  return{on:(p,f)=>ref(p).on("value",s=>f(s.val()),()=>{err=`沒有權限讀取資料。主持人代碼（UID）：${uid}`;render()}),
+    set:(p,v)=>ref(p).set(v).catch(()=>{alert("沒有送出成功，可能是目前不開放，或沒有權限。")})};
+}
+function demoStore(){
+  const KEY="sxdg-vote-demo",read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}},subs=[];
+  const get=p=>p.split("/").reduce((o,k)=>o?.[k],read())??null;
+  const emit=()=>subs.forEach(([p,f])=>f(get(p)));
+  addEventListener("storage",emit);
+  uid=sessionStorage.getItem("sxdg-uid")||newId();sessionStorage.setItem("sxdg-uid",uid);
+  return{on:(p,f)=>{subs.push([p,f]);f(get(p))},
+    set:(p,v)=>{const root=read(),ks=p.split("/");let o=root;ks.slice(0,-1).forEach(k=>o=o[k]??={});if(v===null)delete o[ks.at(-1)];else o[ks.at(-1)]=v;localStorage.setItem(KEY,JSON.stringify(root));emit();return Promise.resolve()}};
+}
+
+/* ===== 畫面 ===== */
+const phase=()=>D.state?.phase||"wait";
+const counts=()=>Object.values(D.votes).reduce((a,id)=>(a[id]=(a[id]||0)+1,a),{});
+const rules=()=>Object.entries(D.approved).sort(([a],[b])=>a.localeCompare(b));
+const demoNote=()=>FIREBASE_CONFIG?"":`<p class="dim" style="font-size:14px">示範模式：尚未連上後台，其他手機看不到。</p>`;
+/* 內容沒變就不重畫，避免打字到一半被清掉 */
+function paint(html,wide){if(html===shown)return false;shown=html;app.className=wide?"wide":"";app.innerHTML=html;return true}
+const on=(sel,fn)=>app.querySelectorAll(sel).forEach(el=>el.onclick=()=>fn(el));
+function render(){if(err){paint(`<h1>無法讀取</h1><p>${esc(err)}</p>`);return}view==="screen"?screen():view==="host"?host():student()}
+
+let draft="",sent=0;
+function student(){
+  if(team===null){if(paint(`<h1>你是哪一間分店？</h1>${TEAMS.map((t,i)=>`<div class="row"><button data-t="${i}" style="width:100%">${t}</button></div>`).join("")}${demoNote()}`))
+    on("[data-t]",b=>{team=+b.dataset.t;sessionStorage.setItem("sxdg-team",team);render()});return}
+  const p=phase();let h=`<p class="dim">${TEAMS[team]}　<button class="ghost" id="change">換分店</button></p>`;
+  if(p==="wait")h+=`<h1>請稍候</h1><p>社長還沒開始收件。</p>`;
+  if(p==="write")h+=`<h1>寫一條打工怪談守則</h1><p class="dim">例如：「凌晨三點後，收銀機叫你名字時不要回答。」<br>請不要寫真實的人名。送出後，社長看過才會上大螢幕。</p>
+    <textarea id="text" maxlength="${MAX}" aria-label="怪談守則" placeholder="最多 ${MAX} 個字"></textarea><div class="row"><button id="send">送出守則</button><span id="ok" class="dim">${sent?`已送出 ${sent} 條`:""}</span></div>`;
+  if(p==="vote")h+=`<h1>票選最毛的守則</h1><p>每人一票，不能投自己分店。投票時間內可以改。</p>${rules().map(([id,r])=>`<div class="rule"><small>${TEAMS[r.team]}</small><p>${esc(r.text)}</p>
+    <button data-v="${id}" ${r.team===team?"disabled":""} class="${D.mine===id?"":"ghost"}">${r.team===team?"自己分店":D.mine===id?"✓ 已投這條":"投給它"}</button></div>`).join("")}`;
+  if(p==="result")h+=`<h1>投票結束</h1><p>請看大螢幕公布結果。</p>`;
+  if(!paint(h+demoNote()))return;
+  on("#change",()=>{team=null;sessionStorage.removeItem("sxdg-team");render()});
+  const box=app.querySelector("#text");if(box){box.value=draft;box.oninput=()=>draft=box.value}
+  on("#send",b=>{const text=box.value.trim();if(!text)return;b.disabled=true;
+    db.set("pending/"+newId(),{team,text}).then(()=>{sent++;draft=box.value="";b.disabled=false;app.querySelector("#ok").textContent=`已送出 ${sent} 條`})});
+  on("[data-v]",b=>{D.mine=b.dataset.v;db.set("votes/"+uid,D.mine);render()});
+}
+
+function screen(){
+  const p=phase(),c=counts(),top=Math.max(0,...Object.values(c));let list=rules(),h;
+  const url=location.href.split("#")[0];
+  if(p==="result")list.sort(([a],[b])=>(c[b]||0)-(c[a]||0));
+  const cards=list.map(([id,r])=>`<div class="rule${p==="result"&&top&&c[id]===top?" win":""}"><small>${TEAMS[r.team]}</small><p>${esc(r.text)}</p>${p==="result"?`<span class="n">${c[id]||0} 票</span>`:""}</div>`).join("");
+  if(p==="wait")h=`<h1>怪談守則徵稿，即將開始</h1><p>手機打開：${esc(url)}</p>`;
+  else if(p==="write")h=`<h1>新進守則公告欄</h1><p class="dim">手機打開：${esc(url)}</p><div class="grid">${cards||"<p>等待第一條守則……</p>"}</div>`;
+  else if(p==="vote")h=`<h1>票選最毛的守則　已投 ${Object.keys(D.votes).length} 票</h1><div class="grid">${cards}</div>`;
+  else{const winners=[...new Set(list.filter(([id])=>top&&c[id]===top).map(([,r])=>TEAMS[r.team]))];
+    h=`<h1>${winners.length?`怪談第一名：${winners.join("、")}！全組 +2 幣`:"沒有人投票"}</h1><div class="grid">${cards}</div>`}
+  paint(h+demoNote(),true);
+}
+
+function host(){
+  const p=phase(),NAME={wait:"尚未開始",write:"收件中",vote:"投票中",result:"已公布結果"};
+  const btn=(v,t)=>`<button data-p="${v}" class="${p===v?"":"ghost"}">${t}</button>`;
+  const item=([id,r],buttons)=>`<div class="rule"><small>${TEAMS[r.team]}</small><p>${esc(r.text)}</p>${buttons(id)}</div>`;
+  if(!paint(`<h1>主持台：${NAME[p]}</h1><div class="row">${btn("write","1 開始收件")}${btn("vote","2 開始投票")}${btn("result","3 公布結果")}</div>
+    <p class="dim">已投 ${Object.keys(D.votes).length} 票。<a href="#screen" target="_blank" style="color:var(--mint)">開啟投影畫面</a></p>
+    <h2>待審核（${Object.keys(D.pending).length}）</h2>${Object.entries(D.pending).map(e=>item(e,id=>`<button data-ok="${id}">通過上螢幕</button><button class="ghost" data-no="${id}">不採用</button>`)).join("")||'<p class="dim">目前沒有。</p>'}
+    <h2>已上螢幕（${rules().length}）</h2>${rules().map(e=>item(e,id=>`<button class="ghost" data-off="${id}">撤下</button>`)).join("")}
+    <div class="row"><button class="ghost" id="reset">清空全部，重新開始</button></div>${demoNote()}`))return;
+  on("[data-p]",b=>db.set("state",{phase:b.dataset.p}));
+  on("[data-ok]",b=>{const id=b.dataset.ok;db.set("approved/"+id,D.pending[id]).then(()=>db.set("pending/"+id,null))});
+  on("[data-no]",b=>db.set("pending/"+b.dataset.no,null));
+  on("[data-off]",b=>db.set("approved/"+b.dataset.off,null));
+  on("#reset",()=>{if(confirm("投稿和票數會全部刪除，確定嗎？"))["votes","pending","approved","state"].forEach(k=>db.set(k,null))});
+}
+
+(async()=>{
+  try{db=FIREBASE_CONFIG?await fireStore():demoStore()}catch(e){app.innerHTML="<h1>連線失敗</h1><p>請確認網路後重新整理。</p>";return}
+  const watch=(path,key,empty)=>db.on(path,v=>{D[key]=v??empty;render()});
+  watch("state","state",null);watch("approved","approved",{});
+  if(view){watch("votes","votes",{});if(view==="host")watch("pending","pending",{})}
+  else watch("votes/"+uid,"mine",null);
+})();
+}
+</script>
+</body>
+</html>
